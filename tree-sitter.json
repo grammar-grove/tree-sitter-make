@@ -1,0 +1,25 @@
+{
+  "grammars": [
+    {
+      "name": "make",
+      "camelcase": "Make",
+      "scope": "source.make",
+      "path": ".",
+      "file-types": ["mk", "mak", "Makefile", "makefile", "GNUmakefile"],
+      "highlights": ["queries/highlights.scm"]
+    }
+  ],
+  "metadata": {
+    "version": "0.0.1",
+    "license": "MIT",
+    "description": "Make grammar for tree-sitter",
+    "authors": [
+      {
+        "name": "alemuller"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/grammar-grove/tree-sitter-make"
+    }
+  }
+}

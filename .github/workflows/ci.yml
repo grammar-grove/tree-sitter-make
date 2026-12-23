@@ -1,0 +1,10 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  grammar:
+    uses: grammar-grove/.github/.github/workflows/grammar-ci.yml@main

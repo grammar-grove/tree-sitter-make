@@ -1,14 +1,35 @@
 # tree-sitter-make
-Tree-sitter-make is a Make parser intended to be used for syntax highlighting.
 
-## Missing features
-- [ ] Support to custom .RECIPEPREFIX
-- [ ] Load directive
+[![CI](https://github.com/grammar-grove/tree-sitter-make/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-make/actions/workflows/ci.yml)
 
-This parser uses GNUMakefile documentation as reference. Others makefile formats
-might have features not implemented by this grammar. Feel free to open an issue
-with a feature request or do a pull request to extend this grammar to support
-other makefiles formats.
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Makefile, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-## Reference
-* [GNU Make manual](https://www.gnu.org/software/make/manual/html_node/index.html)
+## Origin
+
+Forked from [alemuller/tree-sitter-make](https://github.com/alemuller/tree-sitter-make) and detached from its fork network. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
+
+## Use
+
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. It is not published to any package registry on its own.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
+
+## License
+
+[MIT](LICENSE), with the upstream authors' copyright retained.
