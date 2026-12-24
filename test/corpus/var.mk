@@ -312,3 +312,91 @@ v = echo "foo" &> bar
   (variable_assignment
     name: (word)
     value: (text)))
+
+========================================
+Parentheses in a value and a trailing comment
+========================================
+X := a (b) # c (d)
+
+---
+
+(makefile
+  (variable_assignment
+    (word)
+    (text)
+    (comment)))
+
+========================================
+Computed variable name
+========================================
+obj-$(CONFIG_X) += y.o
+
+---
+
+(makefile
+  (variable_assignment
+    (concatenation
+      (word)
+      (variable_reference
+        (word)))
+    (text)))
+
+========================================
+Target-specific exported variable
+========================================
+a: export X := 1
+
+---
+
+(makefile
+  (variable_assignment
+    (list
+      (word))
+    (word)
+    (text)))
+
+========================================
+Nested define
+========================================
+define A
+  define B
+  x
+  endef
+endef
+
+---
+
+(makefile
+  (define_directive
+    (word)
+    (raw_text)))
+
+========================================
+Define with a computed name
+========================================
+define P/$(1)/install
+	x
+endef
+
+---
+
+(makefile
+  (define_directive
+    (concatenation
+      (word)
+      (variable_reference
+        (word))
+      (word))
+    (raw_text)))
+
+========================================
+POSIX immediate expansion
+========================================
+X :::= 1
+
+---
+
+(makefile
+  (variable_assignment
+    (word)
+    (text)))

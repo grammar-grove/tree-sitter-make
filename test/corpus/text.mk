@@ -220,3 +220,46 @@ endif
     consequence: (variable_assignment
       name: (word)
       value: (text))))
+
+========================================
+Empty function arguments and a function name as variable
+========================================
+X = $(if $(A),.$(A),)
+Y = $(foreach dir,a,$(dir))
+
+---
+
+(makefile
+  (variable_assignment
+    (word)
+    (text
+      (function_call
+        (arguments
+          (text
+            (variable_reference
+              (word))
+            (variable_reference
+              (word)))))))
+  (variable_assignment
+    (word)
+    (text
+      (function_call
+        (arguments
+          (text
+            (variable_reference
+              (word))))))))
+
+========================================
+Substitution on an automatic variable with an empty replacement
+========================================
+X = $(@:.po=)
+
+---
+
+(makefile
+  (variable_assignment
+    (word)
+    (text
+      (substitution_reference
+        (word)
+        (word)))))

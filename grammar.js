@@ -1,5 +1,5 @@
 const CHARSET = "a-zA-Z0-9%\\+\\-\\.@_\\*\\?\\/";
-const ESCAPE_SET = "abtnvfrE!\"#\\$&'\\(\\)\\*,;<>\\?\\[\\\\\\]^`{\\|}~";
+const ESCAPE_SET = " abtnvfrE!\"#\\$&'\\(\\)\\*,;<>\\?\\[\\\\\\]^`{\\|}~";
 
 const NL = token.immediate(/[\r\n]+/);
 const WS = token.immediate(/[\t ]+/);
@@ -7,7 +7,7 @@ const SPLIT = alias(token.immediate(seq("\\", /\r?\n|\r/)), "\\");
 
 const AUTOMATIC_VARS = ["@", "%", "<", "?", "^", "+", "/", "*"];
 
-const DEFINE_OPS = ["=", ":=", "::=", "?=", "+="];
+const DEFINE_OPS = ["=", ":=", "::=", ":::=", "?=", "+="];
 
 const FUNCTIONS = [
   "subst",
@@ -53,7 +53,13 @@ module.exports = grammar({
 
   word: ($) => $.word,
 
-  externals: ($) => [$._custom_recipeprefix, $._recipeprefix_value, $._recipeprefix_reset, $._error_sentinel],
+  externals: ($) => [
+    $._custom_recipeprefix,
+    $._recipeprefix_value,
+    $._recipeprefix_reset,
+    $._shell_dollars,
+    $._error_sentinel,
+  ],
 
   inline: ($) => [
     $._targets,
@@ -64,7 +70,6 @@ module.exports = grammar({
     $._target_or_pattern_assignment,
 
     $._primary,
-    $._name,
     $._string,
   ],
 
@@ -182,7 +187,7 @@ module.exports = grammar({
     variable_assignment: ($) =>
       seq(
         optional($._target_or_pattern_assignment),
-        $._name,
+        field("name", $._primary),
         optional(WS),
         field("operator", choice(...DEFINE_OPS)),
         optional(WS),
@@ -190,11 +195,18 @@ module.exports = grammar({
         NL,
       ),
 
-    _target_or_pattern_assignment: ($) => seq(field("target_or_pattern", $.list), ":", optional(WS)),
+    // 6.11: `debug: export CFLAGS += -g`
+    _target_or_pattern_assignment: ($) =>
+      seq(
+        field("target_or_pattern", $.list),
+        ":",
+        optional(WS),
+        optional(seq(choice("export", "unexport", "override", "private"), WS)),
+      ),
 
     shell_assignment: ($) =>
       seq(
-        field("name", $.word),
+        field("name", $._primary),
         optional(WS),
         field("operator", "!="),
         optional(WS),
@@ -205,12 +217,12 @@ module.exports = grammar({
     define_directive: ($) =>
       seq(
         "define",
-        field("name", $.word),
+        field("name", $._primary),
         optional(WS),
         optional(field("operator", choice(...DEFINE_OPS))),
         optional(WS),
         NL,
-        optional(field("value", alias(repeat1($._rawline), $.raw_text))),
+        optional(field("value", alias($._define_body, $.raw_text))),
         token(prec(1, "endef")),
         NL,
       ),
@@ -219,6 +231,7 @@ module.exports = grammar({
     _directive: ($) =>
       choice(
         $.include_directive,
+        $.load_directive,
         $.vpath_directive,
         $.export_directive,
         $.unexport_directive,
@@ -235,6 +248,9 @@ module.exports = grammar({
         seq("sinclude", field("filenames", $.list), NL),
         seq("-include", field("filenames", $.list), NL),
       ),
+
+    // 12.2: load an object that extends make
+    load_directive: ($) => seq(choice("load", "-load"), field("filenames", $.list), NL),
 
     // 4.5.2
     vpath_directive: ($) =>
@@ -260,7 +276,7 @@ module.exports = grammar({
       ),
 
     // 6.9
-    undefine_directive: ($) => seq("undefine", field("variable", $.word), NL),
+    undefine_directive: ($) => seq("undefine", field("variable", $._primary), NL),
 
     // 6.13
     private_directive: ($) => seq("private", $.variable_assignment),
@@ -313,6 +329,8 @@ module.exports = grammar({
         choice("$", "$$"),
         choice(
           delimitedVariable($._primary),
+          // `$(dir)`: a function name with nothing after it is a variable
+          delimitedVariable(alias(choice(...FUNCTIONS.map((f) => token.immediate(f))), $.word)),
           // TODO are those legal? $) $$$
           alias(token.immediate(/./), $.word), // match any single digit
           //alias(token.immediate('\\\n'), $.word)
@@ -324,9 +342,17 @@ module.exports = grammar({
       seq(
         choice("$", "$$"),
         delimitedVariable(
-          seq(field("text", $._primary), ":", field("pattern", $._primary), "=", field("replacement", $._primary)),
+          seq(
+            field("text", choice($._primary, alias($._automatic_name, $.word))),
+            ":",
+            field("pattern", $._primary),
+            "=",
+            optional(field("replacement", $._primary)),
+          ),
         ),
       ),
+
+    _automatic_name: ($) => choice(...AUTOMATIC_VARS.map((c) => token(prec(1, c)))),
 
     // 10.5.3
     automatic_variable: ($) =>
@@ -356,11 +382,11 @@ module.exports = grammar({
         ")",
       ),
 
-    arguments: ($) =>
-      seq(
-        field("argument", alias($._function_text, $.text)),
-        repeat(seq(",", field("argument", alias($._function_text, $.text)))),
-      ),
+    // any argument may be empty: `$(if $(A),,b)`, `$(call f,)`
+    arguments: ($) => {
+      const argument = field("argument", alias($._function_text, $.text));
+      return choice(seq(argument, repeat(seq(",", optional(argument)))), repeat1(seq(",", optional(argument))));
+    },
 
     // 8.13
     shell_function: ($) =>
@@ -383,8 +409,6 @@ module.exports = grammar({
     concatenation: ($) => prec.right(seq($._primary, repeat1(prec.left($._primary)))),
     // }}}
     // Names {{{
-    _name: ($) => field("name", $.word),
-
     string: ($) => field("string", choice(seq('"', optional($._string), '"'), seq("'", optional($._string), "'"))),
 
     _string: ($) => repeat1(choice($._variable, $._function, token(prec(-1, /([^'"$\r\n\\]|\\\\|\\[^\r\n])+/)))),
@@ -402,6 +426,16 @@ module.exports = grammar({
     // Tokens {{{
     _recipeprefix: ($) => choice("\t", $._custom_recipeprefix),
 
+    _define_body: ($) => repeat1(choice($._rawline, $._nested_define)),
+
+    // a `define` inside a `define` takes the next `endef` as its own
+    _nested_define: ($) =>
+      seq(
+        token(prec(1, /(override[ \t]+)?define[ \t].*[\r\n]+/)),
+        optional($._define_body),
+        token(prec(1, /endef.*[\r\n]+/)),
+      ),
+
     // TODO prefixed line in define is recipe
     _rawline: ($) => token(/.*[\r\n]+/), // any line
 
@@ -409,7 +443,13 @@ module.exports = grammar({
       text(
         $,
         noneOf(...["\\$", "\\r", "\\n", "\\"]),
-        choice($._variable, $._function, alias("$$", $.escape), alias("//", $.escape)),
+        choice(
+          $._variable,
+          $._function,
+          alias("$$", $.escape),
+          alias($._shell_dollars, $.escape),
+          alias("//", $.escape),
+        ),
       ),
 
     // The SPLIT chars shall be included the injected code
@@ -420,15 +460,33 @@ module.exports = grammar({
     text: ($) =>
       text(
         $,
-        choice(noneOf(...["\\$", "\\(", "\\)", "\\n", "\\r", "\\"]), SPLIT),
-        choice($._variable, $._function, alias("$$", $.escape), alias("//", $.escape)),
+        // an unescaped `#` starts a comment
+        choice(noneOf(...["\\$", "#", "\\(", "\\)", "\\n", "\\r", "\\"]), SPLIT),
+        choice(
+          $._variable,
+          $._function,
+          alias("$$", $.escape),
+          alias($._shell_dollars, $.escape),
+          alias("//", $.escape),
+          // Parentheses are literal here and need not balance. As tokens of their own, weaker than
+          // the `(` that opens `$$(name)`, they leave variable references and functions alone.
+          token(prec(-1, "(")),
+          token(prec(-1, ")")),
+        ),
       ),
 
     _function_text: ($) =>
       text(
         $,
         choice(noneOf(...["\\$", "\\(", "\\)", "\\n", "\\r", "\\"]), SPLIT),
-        choice($._variable, $._function, alias("$$", $.escape), alias("//", $.escape), $._parenthesized_text),
+        choice(
+          $._variable,
+          $._function,
+          alias("$$", $.escape),
+          alias($._shell_dollars, $.escape),
+          alias("//", $.escape),
+          $._parenthesized_text,
+        ),
       ),
 
     _parenthesized_text: ($) => seq(token(prec(-1, "(")), optional($._function_text), token(prec(-1, ")"))),

@@ -834,3 +834,17 @@ foo : bar : baz
       (word))
     prerequisite: (pattern_list
       (word))))
+
+========================================
+Escaped space in a target
+========================================
+A\ b: c
+
+---
+
+(makefile
+  (rule
+    (targets
+      (word))
+    (prerequisites
+      (word))))

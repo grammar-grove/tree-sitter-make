@@ -173,3 +173,19 @@ Directive, private, variable assignment, target/pattern-specific
     target_or_pattern: (list (word))
     name: (word)
     value: (text)))
+
+========================================
+Load directive
+========================================
+load x.so
+-load y.so
+
+---
+
+(makefile
+  (load_directive
+    (list
+      (word)))
+  (load_directive
+    (list
+      (word))))

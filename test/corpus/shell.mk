@@ -143,3 +143,19 @@ Shell assignment, escaped dolar signal
 Shell assignment, variable reference
 ====================================
 
+========================================
+Shell dollars are literal
+========================================
+X := $(shell echo $$((1+1)) $$(date +%s) "a$$")
+
+---
+
+(makefile
+  (variable_assignment
+    (word)
+    (text
+      (shell_function
+        (shell_command
+          (escape)
+          (escape)
+          (escape))))))

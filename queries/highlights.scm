@@ -31,6 +31,7 @@
  "="
  ":="
  "::="
+ ":::="
  "?="
  "+="
  "!="
@@ -70,13 +71,14 @@
  "unexport"
  "override"
  "private"
-; "load"
 ] @keyword
 
 [
  "include"
  "sinclude"
  "-include"
+ "load"
+ "-load"
 ] @include
 
 [
