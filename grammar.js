@@ -53,6 +53,8 @@ module.exports = grammar({
 
   word: ($) => $.word,
 
+  externals: ($) => [$._custom_recipeprefix, $._recipeprefix_value, $._recipeprefix_reset, $._error_sentinel],
+
   inline: ($) => [
     $._targets,
     $._target_pattern,
@@ -171,7 +173,8 @@ module.exports = grammar({
         field("name", ".RECIPEPREFIX"),
         optional(WS),
         field("operator", choice(...DEFINE_OPS)),
-        field("value", $.text),
+        // the scanner reads a literal value so it knows the prefix character
+        choice(field("value", choice(alias($._recipeprefix_value, $.text), $.text)), $._recipeprefix_reset),
         NL,
       ),
 
@@ -397,8 +400,7 @@ module.exports = grammar({
     archive: ($) => seq(field("archive", $.word), token.immediate("("), field("members", $.list), token.immediate(")")),
     // }}}
     // Tokens {{{
-    // TODO external parser for .RECIPEPREFIX
-    _recipeprefix: ($) => "\t",
+    _recipeprefix: ($) => choice("\t", $._custom_recipeprefix),
 
     // TODO prefixed line in define is recipe
     _rawline: ($) => token(/.*[\r\n]+/), // any line

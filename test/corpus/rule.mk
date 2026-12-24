@@ -270,8 +270,7 @@ target:
         (shell_text)))))
 
 ================================================================================
-Rule, recipe, single line, custom .RECIPEPREFIX I (TODO)
-:skip
+Rule, recipe, single line, custom .RECIPEPREFIX I
 ================================================================================
 .RECIPEPREFIX = >
 
@@ -280,10 +279,18 @@ target:
 
 --------------------------------------------------------------------------------
 
+(makefile
+  (RECIPEPREFIX_assignment
+    (text))
+  (rule
+    (targets
+      (word))
+    (recipe
+      (recipe_line
+        (shell_text)))))
 
 ================================================================================
-Rule, recipe, single line, custom .RECIPEPREFIX II (TODO)
-:skip
+Rule, recipe, single line, custom .RECIPEPREFIX II
 ================================================================================
 .RECIPEPREFIX = a
 
@@ -292,10 +299,18 @@ aecho "foobar"
 
 --------------------------------------------------------------------------------
 
+(makefile
+  (RECIPEPREFIX_assignment
+    (text))
+  (rule
+    (targets
+      (word))
+    (recipe
+      (recipe_line
+        (shell_text)))))
 
 ================================================================================
-Rule, recipe, single line, custom .RECIPEPREFIX III (TODO)
-:skip
+Rule, recipe, single line, custom .RECIPEPREFIX III
 ================================================================================
 .RECIPEPREFIX = >
 
@@ -304,6 +319,54 @@ target: ;
 
 --------------------------------------------------------------------------------
 
+(makefile
+  (RECIPEPREFIX_assignment
+    (text))
+  (rule
+    (targets
+      (word))
+    (recipe
+      (recipe_line
+        (shell_text)))))
+
+================================================================================
+Rule, recipe, .RECIPEPREFIX split across lines, then reset to the tab
+================================================================================
+.RECIPEPREFIX = >  # comment
+
+target:
+# comment
+>echo foo \
+>bar
+
+>echo baz
+.RECIPEPREFIX =
+other:
+	echo
+
+--------------------------------------------------------------------------------
+
+(makefile
+  (RECIPEPREFIX_assignment
+    (text)
+    (comment))
+  (rule
+    (targets
+      (word))
+    (recipe
+      (comment)
+      (recipe_line
+        (shell_text)
+        (shell_text))
+      (recipe_line
+        (shell_text))))
+  (RECIPEPREFIX_assignment)
+  (rule
+    (targets
+      (word))
+    (recipe
+      (recipe_line
+        (shell_text)))))
 
 ================================================================================
 Rule, recipe, single line, suppress echoing
