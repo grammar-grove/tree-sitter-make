@@ -674,6 +674,10 @@
             "named": false
           },
           {
+            "type": "let",
+            "named": false
+          },
+          {
             "type": "notdir",
             "named": false
           },
@@ -2252,6 +2256,10 @@
   },
   {
     "type": "lastword",
+    "named": false
+  },
+  {
+    "type": "let",
     "named": false
   },
   {
