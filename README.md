@@ -24,6 +24,9 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 - A `.RECIPEPREFIX` built from variables is not evaluated, so the tab stays the recipe prefix.
 - Conditionals or `define` blocks that cut through a construct, and text that only becomes make syntax through `eval`,
   are not interpreted.
+- Target and variable names that hold `,`, `!`, `|`, `[` or `{`, and `$(...)` variable names that hold `,` or `=`, are
+  not parsed: in a name those characters cannot be told from argument separators and operators.
+- Only GNU make is covered: BSD `.if`, nmake `!IF` and automake conditionals are errors.
 
 ## Develop
 

@@ -1,5 +1,5 @@
-const CHARSET = "a-zA-Z0-9%\\+\\-\\.@_\\*\\?\\/";
-const ESCAPE_SET = " abtnvfrE!\"#\\$&'\\(\\)\\*,;<>\\?\\[\\\\\\]^`{\\|}~";
+const CHARSET = "a-zA-Z0-9%\\+\\-\\.@_\\*\\?\\/~\\^\\u0080-\\uFFFF";
+const ESCAPE_SET = " abtnvfrE!\"#\\$&'\\(\\)\\*,%:;<>\\?\\[\\\\\\]^`{\\|}~";
 
 const NL = token.immediate(/[\r\n]+/);
 const WS = token.immediate(/[\t ]+/);
@@ -262,10 +262,16 @@ module.exports = grammar({
 
     // 5.7.2
     export_directive: ($) =>
-      choice(seq("export", NL), seq("export", field("variables", $.list), NL), seq("export", $.variable_assignment)),
+      choice(
+        seq("export", NL),
+        seq("export", field("variables", $.list), NL),
+        seq("export", $.variable_assignment),
+        seq("export", choice($.define_directive, $.override_directive, $.private_directive)),
+      ),
 
     // 5.7.2
-    unexport_directive: ($) => choice(seq("unexport", NL), seq("unexport", field("variables", $.list), NL)),
+    unexport_directive: ($) =>
+      choice(seq("unexport", NL), seq("unexport", field("variables", $.list), NL), seq("unexport", $.define_directive)),
 
     // 6.7
     override_directive: ($) =>
@@ -273,13 +279,16 @@ module.exports = grammar({
         seq("override", $.define_directive),
         seq("override", $.variable_assignment),
         seq("override", $.undefine_directive),
+        seq("override", $.export_directive),
+        seq("override", $.private_directive),
       ),
 
     // 6.9
     undefine_directive: ($) => seq("undefine", field("variable", $._primary), NL),
 
     // 6.13
-    private_directive: ($) => seq("private", $.variable_assignment),
+    private_directive: ($) =>
+      seq("private", choice($.variable_assignment, $.override_directive, $.export_directive, $.define_directive)),
     // }}}
     // Conditionals {{{
     // 7
@@ -345,9 +354,10 @@ module.exports = grammar({
           seq(
             field("text", choice($._primary, alias($._automatic_name, $.word))),
             ":",
-            field("pattern", $._primary),
+            optional(field("pattern", $._primary)),
             "=",
             optional(field("replacement", $._primary)),
+            repeat(seq(field("replacement", ":"), optional(field("replacement", $._primary)))),
           ),
         ),
       ),
@@ -375,11 +385,16 @@ module.exports = grammar({
     function_call: ($) =>
       seq(
         choice("$", "$$"),
-        token.immediate("("),
-        field("function", choice(...FUNCTIONS.map((f) => token.immediate(f)))),
-        optional(WS),
-        $.arguments,
-        ")",
+        choice(
+          seq(token.immediate("("), functionName(), choice(seq(optional(WS), $.arguments), WS), ")"),
+          // `${subst a,b,c}`: braces delimit a call as parentheses do
+          seq(
+            token.immediate("{"),
+            functionName(),
+            choice(seq(optional(WS), alias($._brace_arguments, $.arguments)), WS),
+            "}",
+          ),
+        ),
       ),
 
     // any argument may be empty: `$(if $(A),,b)`, `$(call f,)`
@@ -388,15 +403,31 @@ module.exports = grammar({
       return choice(seq(argument, repeat(seq(",", optional(argument)))), repeat1(seq(",", optional(argument))));
     },
 
+    _brace_arguments: ($) => {
+      const argument = field("argument", alias($._brace_function_text, $.text));
+      return choice(seq(argument, repeat(seq(",", optional(argument)))), repeat1(seq(",", optional(argument))));
+    },
+
     // 8.13
     shell_function: ($) =>
       seq(
         choice("$", "$$"),
-        token.immediate("("),
-        field("function", "shell"),
-        optional(WS),
-        alias($._function_text, $.shell_command),
-        ")",
+        choice(
+          seq(
+            token.immediate("("),
+            field("function", "shell"),
+            optional(WS),
+            alias($._function_text, $.shell_command),
+            ")",
+          ),
+          seq(
+            token.immediate("{"),
+            field("function", "shell"),
+            optional(WS),
+            alias($._brace_function_text, $.shell_command),
+            "}",
+          ),
+        ),
       ),
     // }}}
     // Primary and lists {{{
@@ -489,12 +520,33 @@ module.exports = grammar({
         ),
       ),
 
+    _brace_function_text: ($) =>
+      text(
+        $,
+        choice(noneOf(...["\\$", "{", "}", "\\n", "\\r", "\\"]), SPLIT),
+        choice(
+          $._variable,
+          $._function,
+          alias("$$", $.escape),
+          alias($._shell_dollars, $.escape),
+          alias("//", $.escape),
+          $._braced_text,
+        ),
+      ),
+
+    _braced_text: ($) => seq(token(prec(-1, "{")), optional($._brace_function_text), token(prec(-1, "}"))),
+
     _parenthesized_text: ($) => seq(token(prec(-1, "(")), optional($._function_text), token(prec(-1, ")"))),
     // }}}
 
-    comment: ($) => token(prec(-1, /#.*/)),
+    // a backslash at the end of a comment line continues the comment
+    comment: ($) => token(prec(-1, /#([^\\\r\n]|\\[^\r\n]|\\\r?\n)*\\?/)),
   },
 });
+
+function functionName() {
+  return field("function", choice(...FUNCTIONS.map((f) => token.immediate(f))));
+}
 
 function noneOf(...characters) {
   const negatedString = characters.map((c) => (c == "\\" ? "\\\\" : c)).join("");

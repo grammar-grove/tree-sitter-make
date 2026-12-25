@@ -635,6 +635,18 @@
       "required": false,
       "types": [
         {
+          "type": "define_directive",
+          "named": true
+        },
+        {
+          "type": "override_directive",
+          "named": true
+        },
+        {
+          "type": "private_directive",
+          "named": true
+        },
+        {
           "type": "variable_assignment",
           "named": true
         }
@@ -798,7 +810,7 @@
     },
     "children": {
       "multiple": false,
-      "required": true,
+      "required": false,
       "types": [
         {
           "type": "arguments",
@@ -1255,6 +1267,14 @@
           "named": true
         },
         {
+          "type": "export_directive",
+          "named": true
+        },
+        {
+          "type": "private_directive",
+          "named": true
+        },
+        {
           "type": "undefine_directive",
           "named": true
         },
@@ -1414,6 +1434,18 @@
       "multiple": false,
       "required": true,
       "types": [
+        {
+          "type": "define_directive",
+          "named": true
+        },
+        {
+          "type": "export_directive",
+          "named": true
+        },
+        {
+          "type": "override_directive",
+          "named": true
+        },
         {
           "type": "variable_assignment",
           "named": true
@@ -1730,7 +1762,7 @@
     "fields": {
       "pattern": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "archive",
@@ -1771,9 +1803,13 @@
         ]
       },
       "replacement": {
-        "multiple": false,
+        "multiple": true,
         "required": false,
         "types": [
+          {
+            "type": ":",
+            "named": false
+          },
           {
             "type": "archive",
             "named": true
@@ -2000,6 +2036,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "define_directive",
+          "named": true
+        }
+      ]
     }
   },
   {
