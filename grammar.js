@@ -187,7 +187,7 @@ module.exports = grammar({
     variable_assignment: ($) =>
       seq(
         optional($._target_or_pattern_assignment),
-        field("name", $._primary),
+        field("name", $._name),
         optional(WS),
         field("operator", choice(...DEFINE_OPS)),
         optional(WS),
@@ -206,7 +206,7 @@ module.exports = grammar({
 
     shell_assignment: ($) =>
       seq(
-        field("name", $._primary),
+        field("name", $._name),
         optional(WS),
         field("operator", "!="),
         optional(WS),
@@ -431,7 +431,13 @@ module.exports = grammar({
       ),
     // }}}
     // Primary and lists {{{
-    list: ($) => prec(1, seq($._primary, repeat(seq(choice(WS, SPLIT), $._primary)), optional(WS))),
+    list: ($) => prec(1, seq($._name, repeat(seq(choice(WS, SPLIT), $._name)), optional(WS))),
+
+    // A target, file or variable name. A comma in one is literal, as in the RCS file `foo,v`; it separates
+    // only the arguments of a function and of `ifeq`.
+    _name: ($) => choice($._primary, alias($._comma_name, $.concatenation)),
+
+    _comma_name: ($) => seq($._primary, repeat1(seq(token.immediate(","), optional($._primary)))),
 
     paths: ($) => seq($._primary, repeat(seq(choice(...[":", ";"].map((c) => token.immediate(c))), $._primary))),
 
@@ -447,7 +453,16 @@ module.exports = grammar({
     word: ($) =>
       token(
         repeat1(
-          choice(new RegExp("[" + CHARSET + "]"), new RegExp("\\\\[" + ESCAPE_SET + "]"), new RegExp("\\\\[0-9]{3}")),
+          choice(
+            // `[` and `]` are wildcards in names
+            new RegExp("[\\[\\]" + CHARSET + "]"),
+            new RegExp("\\\\[" + ESCAPE_SET + "]"),
+            new RegExp("\\\\[0-9]{3}"),
+            // Braces that close in the name, as in `{a,b}.o`; a lone `}` ends a `${...}`.
+            new RegExp("\\{[,\\[\\]" + CHARSET + "]*\\}"),
+            // `!` is a name character unless it starts `!=`.
+            new RegExp("![\\[\\]" + CHARSET + "]"),
+          ),
         ),
       ),
 
