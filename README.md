@@ -18,8 +18,8 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-- `$$(name)` with nothing after the name is read as a make reference deferred to a later `eval`, even where the shell
-  would run `name` as a command (`$$(pwd)`): the two are written the same way.
+- Outside a recipe, `$$(name)` with nothing after the name is read as a make reference deferred to a later `eval`,
+  even where the shell would run `name` as a command (`$(shell echo $$(pwd))`): the two are written the same way.
 - The body of `define` is kept as raw text, because it may be a recipe, make syntax or neither until it is expanded.
 - A `.RECIPEPREFIX` built from variables is not evaluated, so the tab stays the recipe prefix.
 - Conditionals or `define` blocks that cut through a construct, and text that only becomes make syntax through `eval`,
